@@ -1,0 +1,108 @@
+addColorStop(1, `hsla(${336 + hueShift}, 90%, 16%, 1)`);
+
+      ctx.fillStyle = grad;
+      ctx.strokeStyle = hsla(${352 + hueShift}, 100%, 78%, 0.75);
+      ctx.lineWidth = 1.4;
+      ctx.shadowColor = '#ff1e6e';
+      ctx.shadowBlur = 18;
+
+      ctx.beginPath();
+      ctx.moveTo(0, ry * 0.45);
+      ctx.bezierCurveTo(-rx * 1.15, ry * 0.2, -rx * 1.25, -ry * 0.85, 0, -ry);
+      ctx.bezierCurveTo(rx * 1.25, -ry * 0.85, rx * 1.15, ry * 0.2, 0, ry * 0.45);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    const start = performance.now();
+    const totalMs = 5200;
+
+    function frame(now) {
+      const w = canvas.width / dpr;
+      const h = canvas.height / dpr;
+      const cx = w * 0.5;
+      const baseY = h * 0.84;
+      const topY = h * 0.34;
+      const t = (now - start) / totalMs;
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Orqa yorug'lik
+      const roseGlow = ctx.createRadialGradient(cx, h * 0.27, 10, cx, h * 0.27, w * 0.38);
+      roseGlow.addColorStop(0, 'rgba(255, 36, 108, 0.28)');
+      roseGlow.addColorStop(1, 'rgba(255, 36, 108, 0)');
+      ctx.fillStyle = roseGlow;
+      ctx.beginPath();
+      ctx.arc(cx, h * 0.27, w * 0.38, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 1. Katta yashil poya
+      const stemP = easeOut(clamp01(t / 0.38));
+      const curY = baseY - (baseY - topY) * stemP;
+      const sway = Math.sin(now * 0.0015) * 4;
+
+      ctx.save();
+      ctx.strokeStyle = '#1fa843';
+      ctx.lineWidth = Math.max(7, w * 0.022);
+      ctx.lineCap = 'round';
+      ctx.shadowColor = '#2dff6e';
+      ctx.shadowBlur = 16;
+
+      ctx.beginPath();
+      ctx.moveTo(cx, baseY);
+      ctx.bezierCurveTo(
+        cx - w * 0.09,
+        baseY - (baseY - topY) * 0.35,
+        cx + w * 0.09 + sway,
+        baseY - (baseY - topY) * 0.72,
+        cx + sway,
+        curY
+      );
+      ctx.stroke();
+      ctx.restore();
+
+      // Tikanlar
+      drawThorn(cx - 14, baseY - (baseY - topY) * 0.24, -1, clamp01((t - 0.16) / 0.12));
+      drawThorn(cx + 16, baseY - (baseY - topY) * 0.52, 1, clamp01((t - 0.26) / 0.12));
+      drawThorn(cx - 10, baseY - (baseY - topY) * 0.74, -1, clamp01((t - 0.34) / 0.12));
+
+      // Katta yashil barglar
+      const scale = Math.min(w, h) / 560;
+      drawLeafCluster(cx - 22, baseY - (baseY - topY) * 0.34, -0.85, scale * 1.05, easeOut(clamp01((t - 0.22) / 0.22)));
+      drawLeafCluster(cx + 24, baseY - (baseY - topY) * 0.58, 0.95, scale * 1.15, easeOut(clamp01((t - 0.32) / 0.22)));
+
+      // 2. Atirgul barglari (ichkaridan tashqariga)
+      const roseP = easeOut(clamp01((t - 0.42) / 0.46));
+      if (roseP > 0) {
+        const roseY = topY - h * 0.06;
+        const layers = [
+          { count: 7, radius: 98 * scale, rx: 42 * scale, ry: 56 * scale, hue: 8, delay: 0.45 },
+          { count: 6, radius: 70 * scale, rx: 35 * scale, ry: 46 * scale, hue: 2, delay: 0.25 },
+          { count: 5, radius: 40 * scale, rx: 26 * scale, ry: 35 * scale, hue: -4, delay: 0.05 },
+        ];
+
+        for (const layer of layers) {
+          const lp = easeOut(clamp01((roseP - layer.delay) / (1 - layer.delay)));
+          if (lp <= 0) continue;
+          for (let i = 0; i < layer.count; i++) {
+            const a = (i / layer.count) * Math.PI * 2 + layer.hue * 0.05;
+            const px = cx + Math.cos(a) * layer.radius * lp;
+            const py = roseY + Math.sin(a) * layer.radius * 0.62 * lp;
+            drawPetal(px, py, a + Math.PI / 2, layer.rx * (0.55 + 0.45 * lp), layer.ry * (0.55 + 0.45 * lp), layer.hue, lp);
+          }
+        }
+      }
+
+      if (t > 0.85) {
+        document.getElementById('caption').classList.add('show');
+      }
+
+      requestAnimationFrame(frame);
+    }
+
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
